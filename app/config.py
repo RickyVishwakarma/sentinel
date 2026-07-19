@@ -34,7 +34,7 @@ class Settings(BaseSettings):
 
     anthropic_model: str = "claude-opus-4-8"
     openai_model: str = "gpt-4o-mini"
-    gemini_model: str = "gemini-1.5-flash"
+    gemini_model: str = "gemini-2.5-flash"
 
     # Dashboard origin(s) allowed to call the API from the browser
     cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3300"]
