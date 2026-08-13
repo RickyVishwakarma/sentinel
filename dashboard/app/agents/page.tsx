@@ -15,8 +15,8 @@ const ALL_GUARDRAILS = [
 function NewAgentForm({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [prompt, setPrompt] = useState("You are a concise, helpful assistant.");
-  const [model, setModel] = useState("claude-opus-4-8");
+  const [prompt, setPrompt] = useState("");
+  const [model, setModel] = useState("gemini-2.5-flash");
   const [guardrails, setGuardrails] = useState<string[]>([
     "pii_redaction",
     "prompt_injection",
@@ -40,7 +40,7 @@ function NewAgentForm({ onCreated }: { onCreated: () => void }) {
           model: model.trim(),
           system_prompt: prompt,
           guardrails,
-          fallback_chain: ["anthropic", "openai", "gemini"],
+          fallback_chain: ["gemini", "anthropic", "openai"],
         }),
       });
       setName("");
@@ -91,7 +91,8 @@ function NewAgentForm({ onCreated }: { onCreated: () => void }) {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           rows={2}
-          className="mt-1 block w-full rounded border border-black/10 bg-[#fbfbfb] px-3 py-2 text-sm text-[#0a0a0a]"
+          placeholder="This is what makes the agent distinct — e.g. 'You are a refund-support agent. Be concise and never promise a refund over $100.'"
+          className="mt-1 block w-full rounded border border-black/10 bg-[#fbfbfb] px-3 py-2 text-sm text-[#0a0a0a] placeholder:text-[#9b9b9b]"
         />
       </label>
       <div className="flex flex-wrap gap-3">
@@ -334,6 +335,16 @@ export default function AgentsPage() {
                   Eval history →
                 </Link>
               </div>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#6b6b6b]">
+              <span className="rounded border border-black/10 bg-black/[0.03] px-2 py-0.5 font-mono text-[#0a0a0a]">
+                {a.model || "—"}
+              </span>
+              <span className="truncate">
+                {a.system_prompt?.trim()
+                  ? a.system_prompt
+                  : "No system prompt — behaves like a generic assistant (identical to other prompt-less agents)."}
+              </span>
             </div>
             <Playground agent={a} />
           </div>

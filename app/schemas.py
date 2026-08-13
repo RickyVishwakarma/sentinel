@@ -7,14 +7,14 @@ from pydantic import BaseModel, Field
 
 class AgentCreate(BaseModel):
     name: str
-    model: str = "claude-opus-4-8"
+    model: str = "gemini-2.5-flash"
     system_prompt: str = ""
     tools: list[str] = Field(default_factory=list)
     guardrails: list[str] = Field(
         default_factory=lambda: ["pii_redaction", "prompt_injection", "output_blocklist"]
     )
     fallback_chain: list[str] = Field(
-        default_factory=lambda: ["anthropic", "openai", "gemini"]
+        default_factory=lambda: ["gemini", "anthropic", "openai"]
     )
 
 
@@ -33,6 +33,8 @@ class AgentOut(BaseModel):
     name: str
     current_version: int
     frozen: bool = False
+    model: str = ""
+    system_prompt: str = ""
 
 
 class RunRequest(BaseModel):

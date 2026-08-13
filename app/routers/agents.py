@@ -39,6 +39,21 @@ def _next_version(db: Session, agent: Agent, data: dict) -> AgentVersion:
     return version
 
 
+def _agent_out(agent: Agent) -> AgentOut:
+    """Serialize an agent plus the behaviour-defining fields of its current
+    version, so clients can see *what makes each agent distinct* (model +
+    system prompt) — not just its name."""
+    current = agent.versions[-1] if agent.versions else None
+    return AgentOut(
+        id=agent.id,
+        name=agent.name,
+        current_version=agent.current_version,
+        frozen=agent.frozen,
+        model=current.model if current else "",
+        system_prompt=current.system_prompt if current else "",
+    )
+
+
 def _get_agent(db: Session, agent_id: str, user: User) -> Agent:
     agent = (
         db.query(Agent)
@@ -61,7 +76,7 @@ def create_agent(
     db.flush()  # assign agent.id before creating the version
     _next_version(db, agent, body.model_dump())
     db.commit()
-    return AgentOut(id=agent.id, name=agent.name, current_version=agent.current_version, frozen=agent.frozen)
+    return _agent_out(agent)
 
 
 @router.get("", response_model=list[AgentOut])
@@ -69,10 +84,7 @@ def list_agents(
     db: Session = Depends(get_db), user: User = Depends(current_user)
 ) -> list[AgentOut]:
     agents = db.query(Agent).filter(Agent.tenant_id == user.tenant_id).all()
-    return [
-        AgentOut(id=a.id, name=a.name, current_version=a.current_version, frozen=a.frozen)
-        for a in agents
-    ]
+    return [_agent_out(a) for a in agents]
 
 
 @router.post("/{agent_id}/versions", response_model=AgentOut, status_code=201)
@@ -93,7 +105,7 @@ def create_version(
     }
     _next_version(db, agent, merged)
     db.commit()
-    return AgentOut(id=agent.id, name=agent.name, current_version=agent.current_version, frozen=agent.frozen)
+    return _agent_out(agent)
 
 
 @router.post("/{agent_id}/run", response_model=RunResponse)

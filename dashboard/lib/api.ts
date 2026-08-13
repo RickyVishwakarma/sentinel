@@ -125,6 +125,8 @@ export interface AgentOut {
   name: string;
   current_version: number;
   frozen?: boolean;
+  model?: string;
+  system_prompt?: string;
 }
 
 export interface Policy {
