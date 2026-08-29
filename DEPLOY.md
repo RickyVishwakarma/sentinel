@@ -20,25 +20,39 @@ public is simpler and it's a portfolio piece anyway:
 
 ## 1. Gateway → Render
 
+0. **Provision a Postgres first.** Create a free **[Neon](https://neon.tech)**
+   project and copy the **pooled** connection string:
+   `postgresql://USER:PASSWORD@ep-xxx-pooler.REGION.aws.neon.tech/neondb?sslmode=require`.
+   We use Neon rather than Render's free managed Postgres because Render's free
+   database **expires after ~30 days and is then deleted** — when that happens
+   the gateway can't connect and the dashboard shows *"Could not reach the
+   gateway."* Neon's free tier doesn't expire. (`app/db.py` rewrites
+   `postgresql://` → `postgresql+psycopg://` automatically, and Neon's
+   `?sslmode=require` works as-is with psycopg v3.)
 1. Push is already done. Go to **[dashboard.render.com](https://dashboard.render.com)** → **New → Blueprint**.
 2. Connect GitHub, pick **`sentinel`**. Render reads [`render.yaml`](render.yaml)
-   and provisions the web service + a free Postgres.
+   and provisions the gateway web service (no managed database — you bring your own).
 3. Set environment variables on the **sentinel-gateway** service:
 
    | Key | Value |
    |-----|-------|
+   | `DATABASE_URL` | your Neon connection string (from step 0) |
    | `GEMINI_API_KEY` | your Gemini key |
    | `CLERK_PUBLISHABLE_KEY` | `pk_…` (from Clerk dashboard) |
    | `CLERK_SECRET_KEY` | `sk_…` (from Clerk dashboard) |
    | `CORS_ORIGINS` | `["https://YOUR-APP.vercel.app"]` — fill in after step 2 |
    | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | optional (extra providers / eval judge) |
 
-   `DATABASE_URL` is wired automatically by the blueprint. `RATE_LIMIT_PER_MINUTE`
-   defaults to 60.
+   `RATE_LIMIT_PER_MINUTE` defaults to 60.
 4. Deploy. When it's live, hit **`https://YOUR-GATEWAY.onrender.com/health`** →
    `{"status":"ok"}`. Copy that URL.
 
 > Free tier spins down when idle, so the first request after a pause takes ~30s.
+
+> **If the gateway suddenly starts returning "Could not reach the gateway"** and
+> nothing in the code changed, check that `DATABASE_URL` still points at a live
+> database. A Render free Postgres that has expired shows as *Suspended*; move
+> `DATABASE_URL` to a Neon string (above) and redeploy to recover.
 
 ---
 
@@ -89,7 +103,7 @@ Either way, rename the app in the Clerk dashboard from **"My Application"** to
 **Gateway (Render):** `DATABASE_URL`* · `GEMINI_API_KEY` · `CLERK_PUBLISHABLE_KEY` ·
 `CLERK_SECRET_KEY` · `CORS_ORIGINS` · `RATE_LIMIT_PER_MINUTE` ·
 `ANTHROPIC_API_KEY`? · `OPENAI_API_KEY`?
-*auto-wired by the blueprint. `?` = optional.
+*your Neon Postgres connection string (set in the Render dashboard). `?` = optional.
 
 **Dashboard (Vercel):** `NEXT_PUBLIC_API_URL` · `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` ·
 `CLERK_SECRET_KEY`
